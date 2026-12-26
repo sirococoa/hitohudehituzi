@@ -32,6 +32,10 @@ def rebuild(data):
     return stage, notes
 
 
+def rating_label(data):
+    return f"評価{data['rating']}" if data["rating"] else "自作"
+
+
 def load(folder, number):
     return json.loads((Path(folder) / f"{number:04d}.json").read_text())
 
@@ -46,7 +50,7 @@ def main():
         for path in sorted(PUZZLES.glob("*.json")):
             data = json.loads(path.read_text())
             _, notes = rebuild(data)
-            print(f"{path.stem}: 評価{data['rating']} {'、'.join(notes) or 'OK'}")
+            print(f"{path.stem}: {rating_label(data)} {'、'.join(notes) or 'OK'}")
         return
     if not args.numbers:
         parser.error("問題の番号を指定してください")

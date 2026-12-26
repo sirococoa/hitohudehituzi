@@ -56,8 +56,8 @@ class Button:
 
 
 class Game:
-    def __init__(self, headless=False):
-        pyxel.init(WIDTH, HEIGHT, title="ひとふでひつじ", fps=60, headless=headless)
+    def __init__(self, headless=False, size=(WIDTH, HEIGHT), **options):
+        pyxel.init(*size, title="ひとふでひつじ", fps=60, headless=headless, **options)
         for color in EXTRA_COLORS:
             pyxel.colors.append(color)
         pyxel.mouse(True)

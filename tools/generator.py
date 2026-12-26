@@ -120,6 +120,12 @@ def drawable(stroke, fences):
 
 def solved_by_tracing(stage):
     """正解の線を、インクが足りる範囲でなぞるだけで解けるか。"""
+    return any(judge(simulate(stroke, stage).sheep, stage["target"])[0]
+               for stroke in trace_strokes(stage))
+
+
+def trace_strokes(stage):
+    """正解の線を、インクが足りる範囲でなぞった線を順に返す。"""
     lines = [[tuple(p) for p in line] for line in stage["target"]]
     routes = list(lines)
     if 1 < len(lines) <= 3:  # 切れた群れを、続けて一筆でなぞる場合
@@ -138,9 +144,40 @@ def solved_by_tracing(stage):
             stroke = points[start:start + count]
             if len(stroke) < 6 or not drawable(stroke, stage["fences"]):
                 continue
-            if judge(simulate(stroke, stage).sheep, stage["target"])[0]:
-                return True
-    return False
+            yield stroke
+
+
+SHIFTS = ((3, 0), (-3, 0), (0, 3), (0, -3))
+
+
+def survives_shift(stage, shift):
+    """描く位置が少しずれても解けるか。"""
+    stroke = [(x + shift[0], y + shift[1]) for x, y in stage["answer"]]
+    return (drawable(stroke, stage["fences"])
+            and judge(simulate(stroke, stage).sheep, stage["target"])[0])
+
+
+def inspect_steps(stage, options=None):
+    """問題の弱点を少しずつ調べるジェネレーター。画面を止めずに調べるために使う。
+
+    最後に (インクの余裕, なぞって解けるか, ずれに弱いか) を返す。
+    """
+    ratios = (options or Options()).ink_ratios
+    fragile = False
+    for shift in SHIFTS:
+        fragile = fragile or not survives_shift(stage, shift)
+        yield
+    length = path_length(stage["answer"])
+    for ratio in ratios:
+        traced = False
+        for stroke in trace_strokes(dict(stage, ink=round(length * ratio))):
+            traced = judge(simulate(stroke, stage).sheep, stage["target"])[0]
+            yield
+            if traced:
+                break
+        if not traced:
+            return ratio, False, fragile
+    return ratios[-1], True, fragile
 
 
 def make_puzzle(seed, options=None):
@@ -173,11 +210,8 @@ def make_puzzle(seed, options=None):
         return None, "小さい・細かい"
 
     stage.update(answer=stroke, target=target)
-    for shift in ((3, 0), (-3, 0), (0, 3), (0, -3)):  # 少しのずれで結果が変わる問題を除く
-        shifted = [(x + shift[0], y + shift[1]) for x, y in stroke]
-        if (not drawable(shifted, stage["fences"])
-                or not judge(simulate(shifted, stage).sheep, target)[0]):
-            return None, "ずれに弱い"
+    if not all(survives_shift(stage, shift) for shift in SHIFTS):
+        return None, "ずれに弱い"
     for ratio in options.ink_ratios:
         stage.update(ink_ratio=ratio, ink=round(length * ratio))
         if not solved_by_tracing(stage):

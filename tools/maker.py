@@ -27,7 +27,7 @@ import pyxel  # noqa: E402
 from config import FLOCK, JUDGE  # noqa: E402
 from flock import FIELD, simulate  # noqa: E402
 from generator import Options, make_puzzle, round_points  # noqa: E402
-from main import (CLEAR, COL_BUTTON, COL_OK, COL_PANEL, DRAW, HEIGHT, RUN, WIDTH,  # noqa: E402
+from main import (CLEAR, COL_BUTTON, COL_GRASS, COL_OK, COL_PANEL, HEIGHT, RUN, WIDTH,  # noqa: E402
                   Game)
 
 STAGE_KEYS = ("dogs", "fences", "answer", "ink_ratio", "target", "ink")
@@ -55,6 +55,23 @@ def generate_forever(output, seed, options):
 
 def next_id(folder):
     return max((int(p.stem) for p in folder.glob("*.json")), default=0) + 1
+
+
+def save_sheet(game, stroke, path):
+    """配置、正解、回答(描いた線と、羊が落ち着いた形)を横に並べた画像を保存する。"""
+    sheet = pyxel.Image(FIELD * 3, FIELD)
+    target = game.target
+    for i in range(3):
+        game.wait()
+        game.previous = []
+        game.target = target if i else []
+        if i == 2 and stroke:
+            game.stroke = stroke
+            game.flock = simulate(stroke, game.stage)
+        pyxel.cls(COL_GRASS)
+        game.draw_field()
+        sheet.blt(FIELD * i, 0, pyxel.screen, 0, 0, FIELD, FIELD)
+    sheet.save(str(path), 2)
 
 
 class Maker(Game):
@@ -159,7 +176,8 @@ class Maker(Game):
         """画像は 評価_番号.png、データは 番号.json に保存する。"""
         stage = self.stage
         name = f"{self.number:04d}"
-        self.save_image(self.folder / f"{self.rating}_{name}.png")
+        stroke = self.strokes[-1] if self.strokes else []
+        save_sheet(self, stroke, self.folder / f"{self.rating}_{name}.png")
         data = {
             "id": self.number,
             "rating": self.rating,
@@ -178,23 +196,6 @@ class Maker(Game):
         (self.folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False) + "\n")
         print(f"{name}: 評価{self.rating} {self.result} {self.seconds}秒 "
               f"リトライ{data['retries']}", flush=True)
-
-    def save_image(self, path):
-        """配置、正解、回答(描いた線と、羊が落ち着いた形)を横に並べる。"""
-        sheet = pyxel.Image(FIELD * 3, FIELD)
-        target = self.target
-        self.stroke, self.strokes_shown = [], self.strokes[-1:]
-        for i in range(3):
-            self.wait()
-            self.previous = []
-            self.target = target if i else []
-            if i == 2 and self.strokes_shown:
-                self.stroke = self.strokes_shown[0]
-                self.flock = simulate(self.stroke, self.stage)
-            pyxel.cls(0)
-            super().draw()
-            sheet.blt(FIELD * i, 0, pyxel.screen, 0, 0, FIELD, FIELD)
-        sheet.save(str(path), 2)
 
 
 def number_range(text):
