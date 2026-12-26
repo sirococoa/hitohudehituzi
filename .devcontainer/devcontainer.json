@@ -21,8 +21,9 @@
 	// "forwardPorts": [],
 
 	// Use 'postCreateCommand' to run commands after the container is created.
+	// The GL libraries are for opening a Pyxel window (tools/maker.py).
 	// Pillow is used by the art review script of the pyxel skill.
-	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip python3-venv && python3 -m venv ~/.venvs/pyxel && ~/.venvs/pyxel/bin/pip install 'pyxel>=3.0.8' 'Pillow>=10'",
+	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip python3-venv libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 && python3 -m venv ~/.venvs/pyxel && ~/.venvs/pyxel/bin/pip install 'pyxel>=3.0.8' 'Pillow>=10'",
 	"remoteEnv": {
 		"PATH": "/home/node/.venvs/pyxel/bin:${containerEnv:PATH}"
 	}
