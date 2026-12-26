@@ -21,6 +21,11 @@ def bake(stage):
     return flock
 
 
+def save(stages):
+    lines = ",\n".join(" " + json.dumps(s) for s in stages)
+    FILE.write_text(f"[\n{lines}\n]\n")
+
+
 if __name__ == "__main__":
     stages = json.loads(FILE.read_text())
     for number, stage in enumerate(stages, 1):
@@ -28,5 +33,4 @@ if __name__ == "__main__":
         length = sum(path_length(g) for g in stage["target"])
         print(f"{number}: インク {stage['ink']} / 正解の長さ {length:.0f} / "
               f"群れ {len(flock.groups)} / 羊 {len(flock.sheep)} / {flock.frame}フレーム")
-    lines = ",\n".join(" " + json.dumps(s) for s in stages)
-    FILE.write_text(f"[\n{lines}\n]\n")
+    save(stages)
