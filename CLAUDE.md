@@ -19,18 +19,21 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
   - `stages.json`: 問題。`target`(正解の形)は `tools/bake_stages.py` が書き込む
 - `tools/`: 開発用のスクリプト
   - `maker.py`: 問題作成ツール。試遊して評価すると `puzzles/` に保存する
+  - `sandbox.py`: 犬と柵を自由に置いて問題を作るツール。編集内容と履歴は `sandbox_model.py`
   - `generator.py`: 問題のランダム生成と、外れの除外
   - `adopt.py`: 選んだ問題をステージに加える
-- `puzzles/`: 試遊した問題。画像は `評価_番号.png`、データは `番号.json`
+- `puzzles/`: 試遊した問題。画像は `評価_番号.png`、データは `番号.json`。サンドボックスで作った問題の画像は `m_番号.png`
 - `tests/`: 画面なしのテスト
 
 `config.py` か問題の配置を変えたら `python tools/bake_stages.py` で正解の形を作り直し、`python -m unittest discover tests` を実行する。
 
-画面の確認は `python tests/play_check.py 出力フォルダ` で行う。全問題を実際のマウス操作で遊び、途中の画面をPNGで保存する。問題作成ツールは `python tests/maker_check.py 空のフォルダ` で確認する。
+画面の確認は `python tests/play_check.py 出力フォルダ` で行う。全問題を実際のマウス操作で遊び、途中の画面をPNGで保存する。問題作成ツールは `python tests/maker_check.py 空のフォルダ` と `python tests/sandbox_check.py 空のフォルダ` で確認する。
 
 ## 問題を増やす手順
 
-1. `python tools/maker.py` で試遊し、1〜5で評価する。`--dogs 1-3 --fences 1-2 --runners 1` のように数を絞れる。
+1. 次のどちらかで問題を作る。
+   - `python tools/sandbox.py`: 自分で配置して線を描き、「問題作成」で保存する。作成済みの問題を読み込んで直すこともできる。
+   - `python tools/maker.py`: ランダムな問題を試遊し、1〜5で評価する。`--dogs 1-3 --fences 1-2 --runners 1` のように数を絞れる。
 2. `puzzles/` の画像を見比べて選ぶ。
 3. `python tools/adopt.py 12 15` のように番号を指定して、ステージに加える。
 4. 羊の動きを変えた後は、`python tools/adopt.py --check` で、保存した問題がまだ使えるかを調べる。
