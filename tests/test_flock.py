@@ -6,24 +6,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "hitohudehituzi"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 from flock import crosses, judge, path_length, resample, simulate  # noqa: E402
+from generator import solved_by_tracing  # noqa: E402
 
 STAGES = json.loads((ROOT / "hitohudehituzi" / "stages.json").read_text())
-
-
-def traces(stage):
-    """正解の線を、インクが足りる範囲でなぞった線を、開始位置を変えながら返す。"""
-    for line in stage["target"]:
-        points = resample(line, 2)
-        for start in range(0, len(points), 4):
-            used = [points[start]]
-            for p in points[start + 1:]:
-                if path_length(used + [p]) > stage["ink"]:
-                    break
-                used.append(p)
-            if len(used) > 5:
-                yield used
 
 
 class StageTest(unittest.TestCase):
@@ -51,8 +39,7 @@ class StageTest(unittest.TestCase):
     def test_tracing_the_target_does_not_clear(self):
         for number, stage in enumerate(STAGES, 1):
             with self.subTest(stage=number):
-                for stroke in traces(stage):
-                    self.assertFalse(judge(simulate(stroke, stage).sheep, stage["target"])[0])
+                self.assertFalse(solved_by_tracing(stage))
 
 
 class FlockTest(unittest.TestCase):
