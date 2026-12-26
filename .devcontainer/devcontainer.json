@@ -1,0 +1,35 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/typescript-node
+{
+	"name": "Node.js & TypeScript",
+	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
+	"image": "mcr.microsoft.com/devcontainers/typescript-node:5-26-trixie",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"Anthropic.claude-code",
+				"ms-python.python",
+				"ms-vscode.live-server"
+			]
+		}
+	},
+
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	// "forwardPorts": [],
+
+	// Use 'postCreateCommand' to run commands after the container is created.
+	// Pillow is used by the art review script of the pyxel skill.
+	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip python3-venv && python3 -m venv ~/.venvs/pyxel && ~/.venvs/pyxel/bin/pip install 'pyxel>=3.0.8' 'Pillow>=10'",
+	"remoteEnv": {
+		"PATH": "/home/node/.venvs/pyxel/bin:${containerEnv:PATH}"
+	}
+
+	// Configure tool-specific properties.
+	// "customizations": {},
+
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+}
