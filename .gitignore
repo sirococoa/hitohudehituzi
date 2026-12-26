@@ -5,3 +5,6 @@ __pycache__/
 
 # Claude Codeの個人用設定
 .claude/settings.local.json
+
+# pyxel packageの出力
+*.pyxapp
