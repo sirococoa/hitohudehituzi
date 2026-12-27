@@ -22,6 +22,7 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
   - `sandbox.py`: 犬と柵を自由に置いて問題を作るツール。編集内容と履歴は `sandbox_model.py`
   - `generator.py`: 問題のランダム生成と、外れの除外
   - `adopt.py`: 選んだ問題をステージに加える
+  - `desktop.sh`: 画面のないcodespaceで、ツールのウィンドウをブラウザから操作できるようにする
 - `puzzles/`: 試遊した問題。画像は `評価_番号.png`、データは `番号.json`。サンドボックスで作った問題の画像は `m_番号.png`
 - `tests/`: 画面なしのテスト
 
@@ -54,6 +55,22 @@ Pyxelの作業では、次の2つを参照する。
 - Python 3.11以上、Pyxel 3.0.8以上を使う。devcontainerの作成時に `~/.venvs/pyxel` へ入る。
 - `python` でPyxelを読み込めないときは、`~/.venvs/pyxel/bin/python` を使う。
 - パッケージを追加するときは、`.devcontainer/devcontainer.json` の `postCreateCommand` にも加える。
+
+### codespaceでウィンドウを開く
+
+codespaceには画面がないので、`maker.py` と `sandbox.py` をそのまま実行しても、エラーは出ないが何も表示されない。`tools/desktop.sh` を付けて実行する。
+
+```sh
+tools/desktop.sh python tools/sandbox.py
+tools/desktop.sh stop  # 使い終わったら仮想画面を止める
+```
+
+1. VS Codeの「ポート」タブで6080番を開き、URLの末尾に `/vnc.html` を付ける。
+2. 「接続」を押し、ターミナルに表示されたパスワードを入れる。
+
+- 6080番のポートは必ずPrivateのまま使う。仮想画面はこのプロジェクトの開発だけに使う。
+- ツールは1つずつ開く。ウィンドウを動かせないので、2つ開くと重なる。
+- 映像を転送するため操作が少し遅れ、音は出ない。ゲームの手触りは `index.html` で確認する。
 
 ## 動作確認
 

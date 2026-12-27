@@ -18,12 +18,20 @@
 	// "features": {},
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
-	// "forwardPorts": [],
+	// 6080 is the browser view of the virtual display (tools/desktop.sh). Keep it private.
+	"forwardPorts": [6080],
+	"portsAttributes": {
+		"6080": {
+			"label": "Pyxel desktop (noVNC)",
+			"onAutoForward": "silent"
+		}
+	},
 
 	// Use 'postCreateCommand' to run commands after the container is created.
 	// The GL libraries are for opening a Pyxel window (tools/maker.py).
+	// xvfb, x11vnc, novnc and websockify show that window in a browser (tools/desktop.sh).
 	// Pillow is used by the art review script of the pyxel skill.
-	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip python3-venv libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 && python3 -m venv ~/.venvs/pyxel && ~/.venvs/pyxel/bin/pip install 'pyxel>=3.0.8' 'Pillow>=10'",
+	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip python3-venv libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 xvfb x11vnc novnc websockify && python3 -m venv ~/.venvs/pyxel && ~/.venvs/pyxel/bin/pip install 'pyxel>=3.0.8' 'Pillow>=10'",
 	"remoteEnv": {
 		"PATH": "/home/node/.venvs/pyxel/bin:${containerEnv:PATH}"
 	}
