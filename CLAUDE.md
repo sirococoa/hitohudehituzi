@@ -11,6 +11,10 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
 
 仕様は [docs/spec.md](docs/spec.md) にまとめている。仕様を変えたら、こちらも更新する。
 
+## コマンド
+
+よく使う操作は `make` にまとめている。一覧は `make help` で表示する。操作を増やしたら `Makefile` にも加える。
+
 ## 構成
 
 - `hitohudehituzi/`: ゲーム本体。`.pyxapp` に入るので、テストやツールを置かない
@@ -26,18 +30,18 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
 - `puzzles/`: 試遊した問題。画像は `評価_番号.png`、データは `番号.json`。サンドボックスで作った問題の画像は `m_番号.png`
 - `tests/`: 画面なしのテスト
 
-`config.py` か問題の配置を変えたら `python tools/bake_stages.py` で正解の形を作り直し、`python -m unittest discover tests` を実行する。
+`config.py` か問題の配置を変えたら `make bake` で正解の形を作り直し、`make test` を実行する。
 
-画面の確認は `python tests/play_check.py 出力フォルダ` で行う。全問題を実際のマウス操作で遊び、途中の画面をPNGで保存する。問題作成ツールは `python tests/maker_check.py 空のフォルダ` と `python tests/sandbox_check.py 空のフォルダ` で確認する。
+画面の確認は `make check-play` で行う。全問題を実際のマウス操作で遊び、途中の画面をPNGで一時フォルダに保存する(場所は最後に表示される)。問題作成ツールは `make check-maker` と `make check-sandbox` で確認する。`make -j4 check` で、テストを含めてすべて実行する。
 
 ## 問題を増やす手順
 
 1. 次のどちらかで問題を作る。
-   - `python tools/sandbox.py`: 自分で配置して線を描き、「問題作成」で保存する。作成済みの問題を読み込んで直すこともできる。
-   - `python tools/maker.py`: ランダムな問題を試遊し、1〜5で評価する。`--dogs 1-3 --fences 1-2 --runners 1` のように数を絞れる。
+   - `make sandbox`: 自分で配置して線を描き、「問題作成」で保存する。作成済みの問題を読み込んで直すこともできる。
+   - `make maker`: ランダムな問題を試遊し、1〜5で評価する。`make maker ARGS="--dogs 1-3 --fences 1-2 --runners 1"` のように数を絞れる。
 2. `puzzles/` の画像を見比べて選ぶ。
-3. `python tools/adopt.py 12 15` のように番号を指定して、ステージに加える。
-4. 羊の動きを変えた後は、`python tools/adopt.py --check` で、保存した問題がまだ使えるかを調べる。
+3. `make adopt N="12 15"` のように番号を指定して、ステージに加える。
+4. 羊の動きを変えた後は、`make adopt-check` で、保存した問題がまだ使えるかを調べる。
 
 ## スキルの使い分け
 
@@ -58,11 +62,13 @@ Pyxelの作業では、次の2つを参照する。
 
 ### codespaceでウィンドウを開く
 
-codespaceには画面がないので、`maker.py` と `sandbox.py` をそのまま実行しても、エラーは出ないが何も表示されない。`tools/desktop.sh` を付けて実行する。
+codespaceには画面がないので、`maker.py` と `sandbox.py` を直接実行しても、エラーは出ないが何も表示されない。`make sandbox`、`make maker`、`make game` は、画面のないcodespaceでだけ、自動で仮想画面(`tools/desktop.sh`)を使う。手元の環境では、ふつうのウィンドウで開く。
 
 ```sh
-tools/desktop.sh python tools/sandbox.py
-tools/desktop.sh stop  # 使い終わったら仮想画面を止める
+make sandbox            # 自動で選ぶ
+make sandbox DESKTOP=0  # 仮想画面を使わない
+make sandbox DESKTOP=1  # 仮想画面を使う(codespaceだけ)
+make stop               # 使い終わったら仮想画面を止める
 ```
 
 1. VS Codeの「ポート」タブで6080番を開き、URLの末尾に `/vnc.html` を付ける。

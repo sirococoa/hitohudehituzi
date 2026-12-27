@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 画面のないcodespaceで、Pyxelのウィンドウをブラウザから操作できるようにする。
+# 画面のないcodespaceで、Pyxelのウィンドウをブラウザから操作できるようにする。codespace専用。
+# ふだんは make sandbox や make maker から使う。
 #
 # 使い方: tools/desktop.sh python tools/sandbox.py  仮想画面を用意して、コマンドを実行する
 #         tools/desktop.sh start                    仮想画面だけを起動する
@@ -46,6 +47,10 @@ wait_for() {  # wait_for 名前 条件のコマンド...
 port_open() { (: < "/dev/tcp/127.0.0.1/$1"); }
 
 start() {
+    if [[ ${CODESPACES:-} != true ]]; then
+        echo "仮想画面はcodespace専用。手元の環境では make sandbox DESKTOP=0 のように直接開く" >&2
+        exit 1
+    fi
     for program in Xvfb x11vnc websockify; do
         command -v "$program" > /dev/null || {
             echo "$program がない。sudo apt-get install -y --no-install-recommends xvfb x11vnc novnc websockify" >&2
@@ -78,7 +83,7 @@ stop() {
 }
 
 case "${1:-}" in
-    "" | -h | --help) sed -n '2,9s/^# \{0,1\}//p' "$0" ;;
+    "" | -h | --help) sed -n '2,10s/^# \{0,1\}//p' "$0" ;;
     start) start ;;
     stop) stop ;;
     *)
