@@ -8,3 +8,6 @@ __pycache__/
 
 # pyxel packageの出力
 *.pyxapp
+
+# 外から取り込んだスキル(このリポジトリでは管理しない)
+.claude/skills/
