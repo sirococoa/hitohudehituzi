@@ -14,7 +14,7 @@ endif
 WINDOW := $(if $(filter 1,$(USE_DESKTOP)),tools/desktop.sh )
 
 .DEFAULT_GOAL := help
-.PHONY: help sandbox maker game stop adopt adopt-check bake sprites package \
+.PHONY: help sandbox maker game stop adopt adopt-check sheets bake sprites package \
         test check check-play check-maker check-sandbox
 
 help: ## この一覧を表示する
@@ -41,6 +41,9 @@ adopt: ## 問題をステージに加える (例: make adopt N="12 15")
 
 adopt-check: ## 保存した問題がまだ使えるかを調べる
 	$(PYTHON) tools/adopt.py --check
+
+sheets: ## 問題の画像をJSONから作る (全部作り直すなら ARGS=--all)
+	$(PYTHON) tools/make_sheets.py $(ARGS)
 
 bake: ## 正解の形を作り直す
 	$(PYTHON) tools/bake_stages.py

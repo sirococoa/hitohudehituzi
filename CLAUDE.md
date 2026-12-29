@@ -26,8 +26,9 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
   - `sandbox.py`: 犬と柵を自由に置いて問題を作るツール。編集内容と履歴は `sandbox_model.py`
   - `generator.py`: 問題のランダム生成と、外れの除外
   - `adopt.py`: 選んだ問題をステージに加える
+  - `make_sheets.py`: `puzzles/` のJSONから画像を作る
   - `desktop.sh`: 画面のないcodespaceで、ツールのウィンドウをブラウザから操作できるようにする
-- `puzzles/`: 試遊した問題。画像は `評価_番号.png`、データは `番号.json`。サンドボックスで作った問題の画像は `m_番号.png`
+- `puzzles/`: 試遊した問題。画像は `評価_番号.png`、データは `番号.json`。サンドボックスで作った問題の画像は `m_番号.png`。コミットするのはJSONだけで、画像は `make sheets` でJSONから作る
 - `tests/`: 画面なしのテスト
 
 `config.py` か問題の配置を変えたら `make bake` で正解の形を作り直し、`make test` を実行する。
@@ -39,7 +40,7 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
 1. 次のどちらかで問題を作る。
    - `make sandbox`: 自分で配置して線を描き、「問題作成」で保存する。作成済みの問題や、「ランダム」で作った問題を直すこともできる。数の絞り方は `make maker` と同じ。
    - `make maker`: ランダムな問題を試遊し、1〜5で評価する。`make maker ARGS="--dogs 1-3 --fences 1-2 --runners 1"` のように数を絞れる。
-2. `puzzles/` の画像を見比べて選ぶ。
+2. `puzzles/` の画像を見比べて選ぶ。クローンした直後など、画像がないときは `make sheets` で作る。
 3. `make adopt N="12 15"` のように番号を指定して、ステージに加える。
 4. 羊の動きを変えた後は、`make adopt-check` で、保存した問題がまだ使えるかを調べる。
 

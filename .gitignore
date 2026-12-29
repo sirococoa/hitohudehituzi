@@ -11,3 +11,6 @@ __pycache__/
 
 # 外から取り込んだスキル(このリポジトリでは管理しない)
 .claude/skills/
+
+# 問題の画像(make sheets でJSONから作れる)
+puzzles/*.png
