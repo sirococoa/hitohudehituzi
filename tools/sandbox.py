@@ -1,12 +1,13 @@
 """問題作成用サンドボックス。犬と柵を自由に置き、線を描いて問題を作る。
 
-使い方: python tools/sandbox.py
+使い方: python tools/sandbox.py [--dogs 1-3] [--fences 0-2] [--runners 0-1] [--seed 数]
 
 - 描く: 線を描くと羊が動く。配置を変えると、同じ線で自動的に動かし直す
 - 選ぶ: ドラッグで移動。犬の円の縁か、ホイールで範囲を変える。右クリックかDeleteで消す
 - 犬: クリックで置く
 - 動く犬: クリックで道の点を順に置き、最後の点をもう一度クリックするかEnterで決める
 - 柵: ドラッグで置く
+- ランダム: 問題をランダムに作って置く。そのまま手直しできる。数は起動時の指定で絞る
 - 問題作成: 今の最終状態を正解として puzzles/ に保存する
 """
 
@@ -16,6 +17,7 @@ import dataclasses
 import datetime
 import json
 import math
+import queue
 import sys
 import time
 from pathlib import Path
@@ -31,7 +33,7 @@ from flock import FIELD, Flock, path_length, target_points  # noqa: E402
 from generator import drawable, inspect_steps, round_points  # noqa: E402
 from main import (COL_BUTTON, COL_DOG, COL_FENCE, COL_GRASS, COL_INK, COL_MISS,  # noqa: E402
                   COL_OK, COL_PANEL, MIN_STROKE, RUN, Game)
-from maker import next_id, save_sheet  # noqa: E402
+from maker import add_generator_arguments, next_id, save_sheet, start_generator  # noqa: E402
 from sandbox_model import MIN_FENCE, Document, clamp, load_entries, smooth  # noqa: E402
 
 SIZE = (400, 300)
@@ -54,7 +56,9 @@ HINTS = {
 
 
 class Sandbox(Game):
-    def __init__(self, folder, headless=False):
+    def __init__(self, source, folder, headless=False):
+        self.source = source     # ランダムに作った問題が入るキュー
+        self.waiting = False     # ランダムな問題ができるのを待っているか
         self.folder = Path(folder).resolve()
         self.folder.mkdir(parents=True, exist_ok=True)
         self.document = Document()
@@ -77,9 +81,10 @@ class Sandbox(Game):
             ((324, 50, 70, 18), "元に戻す Z", ("KEY_Z",), lambda: self.step(-1)),
             ((324, 72, 70, 18), "やり直す Y", ("KEY_Y",), lambda: self.step(1)),
             ((324, 94, 70, 18), "線を消す X", ("KEY_X",), self.clear_stroke),
-            ((246, 124, 70, 18), "全部消す", (), self.clear_all),
-            ((324, 124, 70, 18), "読み込み I", ("KEY_I",), self.open_list),
-            ((246, 150, 148, 26), "問題作成 Enter", ("KEY_RETURN", "KEY_RETURN2"), self.create),
+            ((246, 118, 70, 18), "全部消す", (), self.clear_all),
+            ((324, 118, 70, 18), "読み込み I", ("KEY_I",), self.open_list),
+            ((246, 140, 148, 18), "ランダム R", ("KEY_R",), self.request_random),
+            ((246, 162, 148, 20), "問題作成 Enter", ("KEY_RETURN", "KEY_RETURN2"), self.create),
         ]
 
     # 羊の動き
@@ -264,11 +269,34 @@ class Sandbox(Game):
     def import_entry(self, entry):
         label, source, stage = entry
         self.entries = None
+        self.put(stage, source)
+        self.say(f"{label}を読み込んだ")
+
+    def put(self, stage, source):
+        """編集中の内容を、stageに置き換える。元に戻すこともできる。"""
         self.document.replace(stage)
         self.imported = source
         self.selected = None
         self.replay()
-        self.say(f"{label}を読み込んだ")
+
+    # ランダム生成
+
+    def request_random(self):
+        self.pending = []
+        self.waiting = True
+        self.say("ランダムに作っている(クリックかEscでやめる)")
+        self.receive()
+
+    def receive(self):
+        """できた問題があれば置き、手直しできるように「選ぶ」にする。"""
+        try:
+            stage = self.source.get_nowait()
+        except queue.Empty:
+            return
+        self.waiting = False
+        self.put(stage, f"random {stage['seed']}")
+        self.set_mode("select")
+        self.say("ランダムに作った。手直しできる")
 
     # 入力
 
@@ -276,6 +304,13 @@ class Sandbox(Game):
         self.timer += 1
         if self.entries is not None:
             self.update_list()
+            return
+        if self.waiting:
+            if pyxel.btnp(pyxel.KEY_ESCAPE) or pyxel.btnp(pyxel.MOUSE_BUTTON_LEFT):
+                self.waiting = False
+                self.say("ランダムに作るのをやめた")
+            else:
+                self.receive()
             return
         x, y = pyxel.mouse_x, pyxel.mouse_y
         busy = self.drawing or self.dragging or self.new_fence
@@ -527,7 +562,9 @@ class Sandbox(Game):
         self.draw_report()
         self.text(6, 246, *self.message)
         self.text(6, 265, HINTS[self.mode])
-        if self.imported:
+        if self.imported and self.imported.startswith("random "):
+            self.text(6, 283, "ランダムな問題をもとに編集中", 13)
+        elif self.imported:
             source = self.imported.replace("puzzle ", "問題").replace("stage ", "ステージ")
             self.text(6, 283, f"{source}をもとに編集中(元のデータは変わらない)", 13)
 
@@ -555,10 +592,15 @@ class Sandbox(Game):
 
 def main():
     parser = argparse.ArgumentParser(description="犬と柵を自由に置いて問題を作る")
+    add_generator_arguments(parser)
     parser.add_argument("--out", default=ROOT / "puzzles", help="保存先")
     args = parser.parse_args()
-    sandbox = Sandbox(args.out)
-    pyxel.run(sandbox.update, sandbox.draw)
+    source, worker, _ = start_generator(parser, args)
+    try:
+        sandbox = Sandbox(source, args.out)
+        pyxel.run(sandbox.update, sandbox.draw)
+    finally:
+        worker.terminate()
 
 
 if __name__ == "__main__":

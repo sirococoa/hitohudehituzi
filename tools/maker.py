@@ -206,14 +206,15 @@ def number_range(text):
     return low, high
 
 
-def main():
-    parser = argparse.ArgumentParser(description="問題を試遊して評価し、puzzles/ に保存する")
+def add_generator_arguments(parser):
     parser.add_argument("--dogs", type=number_range, default=Options.dogs, help="動かない犬の数 (例: 1-3)")
     parser.add_argument("--fences", type=number_range, default=Options.fences, help="柵の数 (例: 1-2)")
     parser.add_argument("--runners", type=number_range, default=Options.runners, help="動く犬の数 (例: 1)")
     parser.add_argument("--seed", type=int, default=None, help="同じ問題を出したいときに指定する")
-    parser.add_argument("--out", default=ROOT / "puzzles", help="保存先")
-    args = parser.parse_args()
+
+
+def start_generator(parser, args):
+    """別プロセスで問題を作り始める。(問題が入るキュー, プロセス, 設定) を返す。"""
     if args.dogs[1] + args.runners[1] == 0:
         parser.error("犬が1匹以上必要です")
     options = Options(dogs=args.dogs, fences=args.fences, runners=args.runners)
@@ -222,6 +223,15 @@ def main():
     source = context.Queue(maxsize=3)
     worker = context.Process(target=generate_forever, args=(source, seed, options), daemon=True)
     worker.start()
+    return source, worker, options
+
+
+def main():
+    parser = argparse.ArgumentParser(description="問題を試遊して評価し、puzzles/ に保存する")
+    add_generator_arguments(parser)
+    parser.add_argument("--out", default=ROOT / "puzzles", help="保存先")
+    args = parser.parse_args()
+    source, worker, options = start_generator(parser, args)
     try:
         maker = Maker(source, args.out, options)
         pyxel.run(maker.update, maker.draw)

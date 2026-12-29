@@ -5,6 +5,7 @@
 
 import json
 import os
+import queue
 import sys
 from pathlib import Path
 
@@ -16,11 +17,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 import pyxel  # noqa: E402
 
 from flock import judge, path_length, resample, simulate  # noqa: E402
+from generator import make_puzzle  # noqa: E402
 from sandbox import MODES, Sandbox  # noqa: E402
 
 out = Path(sys.argv[1]).resolve()
 assert not list(out.glob("*.json")), "空のフォルダを指定する"
-box = Sandbox(out, headless=True)
+source = queue.Queue()
+box = Sandbox(source, out, headless=True)
 data = lambda: box.document.data  # noqa: E731
 
 
@@ -180,6 +183,43 @@ press("全部消す")
 assert data() == {"dogs": [], "fences": [], "stroke": []}
 press("問題作成")
 press("なめらか")
+key("KEY_Z")
+assert json.dumps(data()) == current
+
+# ランダムに作る。できるまで待ち、待つ間はやめられる
+press("ランダム")
+assert box.waiting
+shot("random-wait")
+assert box.waiting and json.dumps(data()) == current
+key("KEY_ESCAPE")
+assert not box.waiting and json.dumps(data()) == current
+stage = next(s for s, _ in map(make_puzzle, range(700)) if s)
+key("KEY_R")
+assert box.waiting
+source.put(stage)
+tick(300, 290)
+assert not box.waiting and box.mode == "select"
+assert data() == {"dogs": stage["dogs"], "fences": stage["fences"], "stroke": stage["answer"]}
+wait()
+assert judge(box.flock.sheep, stage["target"])[0]
+shot("random")
+
+# 手直しして保存する。元に戻すと、手直し前、ランダムにする前の順に戻る
+generated = json.dumps(data())
+x, y = data()["dogs"][0]["path"][0]
+drag([(x, y), (x + 4, y + 4), (x + 8, y + 4)])
+assert data()["dogs"][0]["path"][0] == [x + 8, y + 4]
+wait()
+if box.stroke_ok and box.flock.settled:
+    before = {p.name for p in out.glob("*.json")}
+    press("問題作成")
+    name, = {p.name for p in out.glob("*.json")} - before
+    saved = json.loads((out / name).read_text())
+    assert saved["imported_from"] == f"random {stage['seed']}"
+    assert saved["stage"]["dogs"] == data()["dogs"]
+shot("random-edited")
+key("KEY_Z")
+assert json.dumps(data()) == generated
 key("KEY_Z")
 assert json.dumps(data()) == current
 print("OK", out)
