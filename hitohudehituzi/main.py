@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pyxel
 
+import title
 from flock import FIELD, Flock, clamp_field, hits_fence, judge, path_length, target_points
 
 HERE = Path(__file__).resolve().parent
@@ -158,11 +159,15 @@ class Game:
         self.draw_field()
         self.draw_panel()
 
-    def draw_field(self):
-        for y in range(10, FIELD, 24):
-            for x in range(8 + y % 7 * 3, FIELD, 32):
+    @staticmethod
+    def draw_grass(height):
+        for y in range(10, height, 24):
+            for x in range(8 + y % 7 * 3, WIDTH, 32):
                 pyxel.line(x, y, x + 1, y + 2, COL_GRASS_DARK)
                 pyxel.line(x + 3, y, x + 2, y + 2, COL_GRASS_DARK)
+
+    def draw_field(self):
+        self.draw_grass(FIELD)
         for x, y in self.target:
             pyxel.circ(x, y, 5, COL_TARGET)
         for dog in self.flock.dogs:
@@ -235,6 +240,81 @@ class Game:
                       int(ch) * size, 0, size, size, COLKEY, scale=scale)
 
 
+class Title:
+    """線で「ひつじ」と書き、羊に変える。どこを押してもゲームが始まる。"""
+
+    PAUSE = 20   # 書き終えてから羊に変わるまでのフレーム数
+    FADE = 24    # 押してから消えるまでのフレーム数
+
+    def __init__(self, game):
+        self.game = game
+        self.logo_image = Sprite("title", 56, 14)
+        self.start_button = Button(game.next_button.sprite, 134, 240)
+        self.timer = 0
+        self.fade = 0  # 押してからのフレーム数
+
+    @property
+    def done(self):
+        return self.fade > self.FADE
+
+    def update(self):
+        self.timer += 1
+        if self.fade or pyxel.btnp(pyxel.MOUSE_BUTTON_LEFT):
+            self.fade += 1
+
+    def draw(self):
+        pyxel.dither(1 - self.fade / (self.FADE + 1))  # 後ろに描いたゲームが現れる
+        pyxel.rect(0, 0, WIDTH, HEIGHT, COL_GRASS)
+        self.game.draw_grass(HEIGHT)
+        left, top, right, bottom = title.FRAME
+        for fence in ((left, top, left, bottom), (right, top, right, bottom),
+                      (left, top, right, top), (left, bottom, right, bottom)):
+            self.game.draw_fence(*fence)
+        pyxel.blt((WIDTH - 56) / 2, 57, self.logo_image.image, 0, 0, 56, 14, COLKEY, scale=3)
+        time = self.timer - title.INK_FRAMES - self.PAUSE
+        if time < 0:
+            points = title.ink_at(self.timer)
+            for x, y in points:
+                pyxel.circ(x, y, 2, COL_INK)
+            if points and self.timer < title.INK_FRAMES:
+                self.game.brush_image.draw(points[-1][0] + 6, points[-1][1] - 6)
+        else:
+            for x, y in sorted(title.SHEEP, key=lambda p: p[1]):
+                if time < 12:  # 羊に変わる瞬間は、ゲームと同じように一斉に跳ねる
+                    hop = math.sin(time / 12 * math.pi) * 5
+                else:          # その後は、ときどき左から順に跳ねる
+                    wave = (time - x / 3) % 180
+                    hop = math.sin(wave / 16 * math.pi) * 5 if wave < 16 and time > 60 else 0
+                self.game.sheep_image.draw(x, y - hop)
+        self.game.dog_image.draw(92, 242 - max(0.0, math.sin(self.timer / 10)) * 3)
+        self.start_button.draw(COL_OK if self.timer // 30 % 2 else COL_BUTTON)
+        pyxel.rectb(0, 0, WIDTH, HEIGHT, COL_FENCE)
+        pyxel.rectb(1, 1, WIDTH - 2, HEIGHT - 2, COL_FENCE)
+        pyxel.dither(1)
+
+
+class App:
+    """タイトル画面から始めて、ゲームへ移る。"""
+
+    def __init__(self, headless=False):
+        self.game = Game(headless=headless)
+        self.title = Title(self.game)
+
+    def update(self):
+        if self.title:
+            self.title.update()
+            if self.title.done:
+                self.title = None
+        else:
+            self.game.update()
+
+    def draw(self):
+        if not self.title or self.title.fade:
+            self.game.draw()
+        if self.title:
+            self.title.draw()
+
+
 if __name__ == "__main__":
-    game = Game()
-    pyxel.run(game.update, game.draw)
+    app = App()
+    pyxel.run(app.update, app.draw)

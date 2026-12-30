@@ -1,8 +1,9 @@
 """assets/ のPNGを作る。絵を変えるときは、ここの文字を編集して実行する。"""
 
+import importlib.util
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "hitohudehituzi" / "assets"
 # 文字とPyxelの標準パレットの対応。"." は透過色(2番)
@@ -96,6 +97,23 @@ DIGITS = ["0110 1001 1001 1001 1001 0110", "0010 0110 0010 0010 0010 0111",
           "0110 1001 0110 1001 1001 0110", "0110 1001 1001 0111 0001 0110"]
 
 
+FONT = Path(importlib.util.find_spec("pyxel").origin).parent / "examples" / "assets" / "PixelMplus12-Regular.ttf"
+
+
+def outlined_text(text, step=14, size=14):
+    """墨の文字に、白い縁を付ける。"""
+    image = Image.new("1", (step * len(text), size))
+    draw = ImageDraw.Draw(image)
+    draw.fontmode = "1"
+    font = ImageFont.truetype(str(FONT), 12)
+    for i, ch in enumerate(text):
+        draw.text((i * step + 1, 1), ch, 1, font)
+    ink = {(x, y) for x in range(image.width) for y in range(size) if image.getpixel((x, y))}
+    edge = {(x + dx, y + dy) for x, y in ink for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    return ["".join("k" if (x, y) in ink else "w" if (x, y) in edge else "."
+                    for x in range(image.width)) for y in range(size)]
+
+
 def save(name, rows):
     image = Image.new("RGB", (len(rows[0]), len(rows)))
     for y, row in enumerate(rows):
@@ -114,3 +132,4 @@ if __name__ == "__main__":
     rows = ["".join("." + d.split()[y].replace("0", ".").replace("1", "w") + "..." for d in DIGITS)
             for y in range(6)]
     save("digits", ["." * 80] + rows + ["." * 80])
+    save("title", outlined_text("ひとふで"))

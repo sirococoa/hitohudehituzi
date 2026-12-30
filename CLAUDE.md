@@ -20,6 +20,7 @@ Pyxel(Python用レトロゲームエンジン)で作るゲームのプロジェ�
 - `hitohudehituzi/`: ゲーム本体。`.pyxapp` に入るので、テストやツールを置かない
   - `config.py`: 調整用の数値。値は開発者が決める
   - `flock.py`: 羊の動きと判定。Pyxelに依存させず、問題作成ツールと共用する
+  - `title.py`: タイトル画面の「ひつじ」の文字の形
   - `stages.json`: 問題。`target`(正解の形)は `tools/bake_stages.py` が書き込む
 - `tools/`: 開発用のスクリプト
   - `maker.py`: 問題作成ツール。試遊して評価すると `puzzles/` に保存する

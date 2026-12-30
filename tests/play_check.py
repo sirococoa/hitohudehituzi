@@ -14,19 +14,20 @@ sys.path.insert(0, str(ROOT / "hitohudehituzi"))
 import pyxel  # noqa: E402
 
 from flock import resample  # noqa: E402
-from main import CLEAR, DRAW, FAIL, RUN, Game  # noqa: E402
+from main import CLEAR, DRAW, FAIL, RUN, App  # noqa: E402
 
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-game = Game(headless=True)
+app = App(headless=True)
+game = app.game
 
 
 def tick(x, y, press=None):
     pyxel.set_mouse_pos(x, y)
     if press is not None:
         pyxel.set_btn(pyxel.MOUSE_BUTTON_LEFT, press)
-    game.update()
-    game.draw()
+    app.update()
+    app.draw()
     pyxel.flip()
 
 
@@ -56,6 +57,25 @@ def click(button):
     tick(button.x, button.y, True)
     tick(button.x, button.y, False)
 
+
+def title_shot(name):
+    pyxel.screen.save(str(out / f"0-title-{name}.png"), 1)
+
+
+# タイトルで線が羊に変わり、どこを押してもゲームへ移る。押しただけでは線は描かれない
+for frame in range(1, 281):
+    tick(200, 220)
+    if frame in (70, 160, 280):
+        title_shot(frame)
+assert app.title
+tick(30, 30, True)
+for i in range(12):
+    tick(30 + i, 30)
+title_shot("fade")
+for i in range(30):
+    tick(42 + i, 30)
+assert app.title is None and game.state == DRAW and not game.stroke
+tick(72, 30, False)
 
 for number in range(len(game.stages)):
     assert game.index == number
