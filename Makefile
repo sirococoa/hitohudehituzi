@@ -14,7 +14,7 @@ endif
 WINDOW := $(if $(filter 1,$(USE_DESKTOP)),tools/desktop.sh )
 
 .DEFAULT_GOAL := help
-.PHONY: help sandbox maker game stop adopt adopt-check sheets bake sprites package \
+.PHONY: help sandbox maker game stop adopt adopt-check sheets bake sprites package site release \
         test check check-play check-maker check-sandbox
 
 help: ## この一覧を表示する
@@ -53,6 +53,19 @@ sprites: ## 絵のPNGを作り直す
 
 package: ## ブラウザで遊ぶための .pyxapp を作る
 	$(PYTHON) -m pyxel package hitohudehituzi hitohudehituzi/main.py
+
+site: package ## 公開するファイルを _site/ にまとめる
+	mkdir -p _site
+	cp index.html hitohudehituzi.pyxapp _site/
+
+release: ## タグを付けてGitHub Pagesに公開する (例: make release V=v1.0.0)
+	@echo '$(V)' | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+' || { echo "バージョンを指定する。例: make release V=v1.0.0"; exit 1; }
+	@test "$$(git branch --show-current)" = main || { echo "mainで実行する"; exit 1; }
+	@test -z "$$(git status --porcelain)" || { echo "コミットしていない変更がある"; exit 1; }
+	git fetch origin main
+	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse FETCH_HEAD)" || { echo "GitHubのmainと違う。先にpushかpullをする"; exit 1; }
+	git tag $(V)
+	git push origin $(V)
 
 test: ## ユニットテストを実行する
 	$(PYTHON) -m unittest discover tests

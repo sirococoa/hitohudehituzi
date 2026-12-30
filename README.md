@@ -75,6 +75,25 @@ make test
 
 `make game` でもウィンドウで遊べます。codespaceでは映像の転送で操作が少し遅れるので、手触りは `index.html` で確かめてください。
 
+### リリースする
+
+ゲームはGitHub Pagesの https://sirococoa.github.io/hitohudehituzi/ で公開します。`main` にpushしただけでは、公開中のゲームは変わりません。
+
+1. 変更を `main` にコミットしてpushし、テストの成功を確かめます。
+2. バージョンを決めて実行します。
+   ```sh
+   make release V=v1.0.0
+   ```
+3. タグがpushされ、GitHub Actionsがテスト、ビルド、公開を順に行います。テストに失敗すると公開しません。進み具合は「Actions」タブで見られます。
+4. 公開されたページで遊んで確かめます。
+
+バージョンは、毎回新しい番号にします。問題のある版を公開したときは、`git revert` で変更を取り消し、次の番号でもう一度リリースします。
+
+最初の公開の前に、GitHubのリポジトリの「Settings」で次の2つを設定します(一度だけ)。
+
+- 「Pages」の「Source」を「GitHub Actions」にする。
+- 「Environments」の「github-pages」で、「Deployment branches and tags」に、タグの規則 `v*` を加える。初期設定では `main` からしか公開できないためです。
+
 ## makeの使い方
 
 `make` だけを実行すると、一覧が出ます。
@@ -112,6 +131,8 @@ make maker ARGS="--dogs 1-3 --fences 1-2 --runners 1"
 | `make bake` | 全ステージの正解の形とインクの上限を計算し直し、`stages.json` に書き込む |
 | `make sprites` | `tools/make_sprites.py` から絵を作り直す。`assets/` のPNGを直接直した内容は上書きされる |
 | `make package` | ブラウザで遊ぶための `.pyxapp` を作る |
+| `make site` | 公開するファイルを `_site/` にまとめる |
+| `make release V=v1.0.0` | タグを付けてGitHub Pagesに公開する |
 
 ### 確認
 

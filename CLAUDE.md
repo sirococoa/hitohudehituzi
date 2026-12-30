@@ -84,4 +84,5 @@ make stop               # 使い終わったら仮想画面を止める
 
 - 変更したら、まず画面なし(headless)で実行し、エラーがないことと、変更した動作を確認する。
 - GitHubにpushすると、GitHub Actionsが `make check` を実行する。
+- `v1.0.0` のようなタグをpushすると、GitHub Pagesで公開される(`release.yml`)。開発者の指示なしにタグをpushしない。
 - 開発者に確認を依頼する前に、`.pyxapp` をビルドし直す。手順は pyxel-knowhow の `references/testing.md` に従う。
