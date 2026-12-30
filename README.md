@@ -123,6 +123,8 @@ make maker ARGS="--dogs 1-3 --fences 1-2 --runners 1"
 | `make check-sandbox` | `make sandbox` のツールを自動で操作する |
 | `make check` | 上の4つをすべて実行する。`make -j4 check` で並列に実行する |
 
+GitHubにpushすると、GitHub Actionsが `make check` を自動で実行します。結果はリポジトリの「Actions」タブで見られます。
+
 `check-` の付くものは、途中の画面を一時フォルダにPNGで保存します。場所は最後に表示されます。
 
 `ALSA` や `Failed to initialize audio device` は、音声デバイスがない環境で出るメッセージです。無視して構いません。

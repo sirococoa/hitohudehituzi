@@ -1,0 +1,24 @@
+name: テスト
+
+on: push
+
+permissions:
+  contents: read
+
+# 同じブランチに続けてpushしたら、古いほうの実行は止める
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # バージョンの条件は .devcontainer/devcontainer.json とそろえる
+      - run: pip install 'pyxel>=3.0.8' 'Pillow>=10'
+      - run: make -j4 --output-sync=target check

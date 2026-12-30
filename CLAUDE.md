@@ -60,7 +60,7 @@ Pyxelの作業では、次の2つを参照する。
 
 - Python 3.11以上、Pyxel 3.0.8以上を使う。devcontainerの作成時に `~/.venvs/pyxel` へ入る。
 - `python` でPyxelを読み込めないときは、`~/.venvs/pyxel/bin/python` を使う。
-- パッケージを追加するときは、`.devcontainer/devcontainer.json` の `postCreateCommand` にも加える。
+- パッケージを追加するときは、`.devcontainer/devcontainer.json` の `postCreateCommand` と、`.github/workflows/test.yml` にも加える。
 
 ### codespaceでウィンドウを開く
 
@@ -83,4 +83,5 @@ make stop               # 使い終わったら仮想画面を止める
 ## 動作確認
 
 - 変更したら、まず画面なし(headless)で実行し、エラーがないことと、変更した動作を確認する。
+- GitHubにpushすると、GitHub Actionsが `make check` を実行する。
 - 開発者に確認を依頼する前に、`.pyxapp` をビルドし直す。手順は pyxel-knowhow の `references/testing.md` に従う。
